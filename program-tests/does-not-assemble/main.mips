@@ -1,0 +1,6 @@
+.text
+.globl solution
+
+solution:
+        hop     $t0, 1
+        jr      $ra

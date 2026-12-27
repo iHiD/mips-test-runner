@@ -1,0 +1,63 @@
+# Call a function with jal.
+# Arguments go in $a0 to $a3, and a result comes back in $v0.
+# A boolean is 1 for true and 0 for false.
+# A string is the address of bytes that end with a zero byte.
+# A call may change $v0, $v1, $a0 to $a3, $t0 to $t9 and $ra. It keeps $s0 to $s7 and $sp.
+
+.data
+
+move_name: .asciiz "move"
+turn_left_name: .asciiz "turn_left"
+can_move_name: .asciiz "can_move"
+
+.text
+
+# A solution with no jr $ra at its end runs on into the next file, and ends here.
+.globl interop_library
+interop_library:
+        li      $v0, 10
+        syscall
+
+# jal move_
+# Moves the character one cell forward.
+.globl move_
+move_:
+        addiu   $sp, $sp, -20
+        sw      $ra, 0($sp)
+        la      $a0, move_name
+        move    $a1, $ra                # interop.mips finds the line of the jal from this.
+        jal     interop_begin
+        jal     exec_interop
+        lw      $ra, 0($sp)
+        addiu   $sp, $sp, 20
+        jr      $ra
+
+# jal turn_left
+# Turns the character 90 degrees to its left.
+.globl turn_left
+turn_left:
+        addiu   $sp, $sp, -20
+        sw      $ra, 0($sp)
+        la      $a0, turn_left_name
+        move    $a1, $ra                # interop.mips finds the line of the jal from this.
+        jal     interop_begin
+        jal     exec_interop
+        lw      $ra, 0($sp)
+        addiu   $sp, $sp, 20
+        jr      $ra
+
+# jal can_move
+# Says whether the cell ahead of the character is free.
+# Returns a boolean in $v0.
+.globl can_move
+can_move:
+        addiu   $sp, $sp, -20
+        sw      $ra, 0($sp)
+        la      $a0, can_move_name
+        move    $a1, $ra                # interop.mips finds the line of the jal from this.
+        jal     interop_begin
+        jal     exec_interop
+        jal     interop_to_boolean
+        lw      $ra, 0($sp)
+        addiu   $sp, $sp, 20
+        jr      $ra

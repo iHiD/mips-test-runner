@@ -1,0 +1,25 @@
+.data
+finished:       .asciiz "Finished\n"
+
+.text
+.globl solution
+
+solution:
+        addiu   $sp, $sp, -4
+        sw      $ra, 0($sp)
+
+        jal     move_
+        jal     can_move
+        beqz    $v0, end
+        jal     turn_left
+        la      $t0, move_
+        jalr    $t0
+
+end:
+        la      $a0, finished
+        li      $v0, 4
+        syscall
+
+        lw      $ra, 0($sp)
+        addiu   $sp, $sp, 4
+        jr      $ra
