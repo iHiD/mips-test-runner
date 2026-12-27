@@ -59,7 +59,7 @@ A program uses it to find the line of an instruction from its address.
 `./bin/run-program.sh <program-dir>` assembles and runs the program once, starting at the global label `main`.
 The caller sets `INTEROP_CALLS` and `INTEROP_REPLIES` to the paths of two named pipes before it starts the script.
 A MIPS program can't read the environment, so the script passes the two paths as the program's arguments, and the program's library uses them to send each call to the caller and read the reply.
-The program's output and exit code are its own, and MARS's messages go to error output.
+The program's output and exit code are its own, and MARS's messages go to error output when the program ends.
 A run-time error gives exit code 1.
 
 `./bin/run-tests-in-docker.sh` also runs `bin/run-program-tests.sh`, which builds and runs the programs in `program-tests/` with a stand-in for the caller.

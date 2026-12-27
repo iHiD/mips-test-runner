@@ -11,7 +11,7 @@
 # A MIPS program can't read the environment, so they are passed as the program's two arguments.
 
 # Output:
-# The program's output and exit code. MARS's own messages go to error output.
+# The program's output and exit code. MARS's own messages go to error output when the program ends.
 
 # Example:
 # INTEROP_CALLS=/tmp/calls INTEROP_REPLIES=/tmp/replies ./bin/run-program.sh path/to/program/folder/
@@ -34,5 +34,13 @@ for file in *.mips; do
     [ "${file}" != main.mips ] && files+=("${file}")
 done
 
-exec java -XX:AOTCache=/opt/test-runner/mars.aot -Djava.util.prefs.userRoot=/tmp -jar /opt/test-runner/Mars4_5.jar \
-    nc me sm ae1 se1 "${files[@]}" pa "${INTEROP_CALLS}" "${INTEROP_REPLIES}"
+messages=$(mktemp)
+java -XX:AOTCache=/opt/test-runner/mars.aot -Djava.util.prefs.userRoot=/tmp -jar /opt/test-runner/Mars4_5.jar \
+    nc me sm ae1 se1 "${files[@]}" pa "${INTEROP_CALLS}" "${INTEROP_REPLIES}" 2> "${messages}"
+exit_code=$?
+
+# MARS ends every run with an empty line among its messages, which is left out,
+# so a run with no error has no error output.
+sed '${/^$/d}' "${messages}" >&2
+rm "${messages}"
+exit ${exit_code}

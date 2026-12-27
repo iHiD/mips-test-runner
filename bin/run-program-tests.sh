@@ -70,6 +70,7 @@ run_program 'ok\ttrue'
 diff "${work_dir}/received" program-tests/maze/expected_calls.txt || exit_code=1
 check "maze: exit code" "${program_exit_code}" 0
 check "maze: output" "$(cat "${work_dir}/output")" "Finished"
+check "maze: error output" "$(wc -c < "${work_dir}/error-output" | tr -d ' ')" 0
 
 echo "maze: a failed call stops the program"
 run_program 'error\tYou walked into a wall'
