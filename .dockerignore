@@ -1,6 +1,7 @@
 .git/
 .github/
 tests/
+program-tests/
 .appends
 .gitignore
 .gitattributes
