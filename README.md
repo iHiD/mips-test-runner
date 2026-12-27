@@ -62,6 +62,8 @@ A MIPS program can't read the environment, so the script passes the two paths as
 The program's output and exit code are its own, and MARS's messages go to error output when the program ends.
 A run-time error gives exit code 1.
 
+`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's feature: `@launched`, then `programs.stdout`, separated by tabs.
+
 `./bin/run-tests-in-docker.sh` also runs `bin/run-program-tests.sh`, which builds and runs the programs in `program-tests/` with a stand-in for the caller.
 
 [test-runners]: https://github.com/exercism/docs/tree/main/building/tooling/test-runners
