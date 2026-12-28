@@ -1,0 +1,21 @@
+.text
+.globl solution
+
+solution:
+        addiu   $sp, $sp, -4
+        sw      $ra, 0($sp)
+        jal     move_
+        jal     outer
+        lw      $ra, 0($sp)
+        addiu   $sp, $sp, 4
+        jr      $ra
+
+outer:  addiu   $sp, $sp, -4
+        sw      $ra, 0($sp)
+        jal     inner
+        lw      $ra, 0($sp)
+        addiu   $sp, $sp, 4
+        jr      $ra
+
+inner:  lw      $t0, 0($zero)
+        jr      $ra
