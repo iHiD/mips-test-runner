@@ -20,7 +20,7 @@ if [ -z "$1" ]; then
 fi
 
 if [ -n "${INTEROP_CALLS:-}" ]; then
-    printf '@launched\tprograms.stdout\tprograms.executed_lines\n' > "${INTEROP_CALLS}"
+    printf '@launched\tprograms.stdout\tprograms.executed_lines\tprograms.structured_errors\n' > "${INTEROP_CALLS}"
 fi
 
 cd "$1" || exit 1
@@ -42,6 +42,11 @@ exit_code=$?
 grep -v -e "nothing to dump" -e '^INFO' -e 'java\.util\.prefs\.FileSystemPreferences' assembler-messages.txt >&2
 rm assembler-messages.txt
 if [ ${exit_code} -ne 0 ]; then
+    # WorldsRun assembles the files again, and sends each error as an @error_raised event.
+    if [ -n "${INTEROP_CALLS:-}" ]; then
+        java -XX:AOTCache=/opt/test-runner/mars.aot -Djava.util.prefs.userRoot=/tmp -cp /opt/test-runner/Mars4_5.jar \
+            WorldsRun --assemble "${INTEROP_CALLS}" "${files[@]}" > /dev/null 2>&1
+    fi
     exit ${exit_code}
 fi
 

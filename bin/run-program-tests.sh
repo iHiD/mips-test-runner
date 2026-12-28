@@ -82,12 +82,12 @@ check "maze: error output" "$(wc -c < "${work_dir}/error-output" | tr -d ' ')" 0
 
 echo "maze: a failed call stops the program"
 run_program 'error\tYou walked into a wall'
-check "maze, failed call: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched programs.stdout programs.executed_lines,program_started 0,@line_started 8,@line_started 9,@line_started 11,move 11,"
+check "maze, failed call: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched programs.stdout programs.executed_lines programs.structured_errors,program_started 0,@line_started 8,@line_started 9,@line_started 11,move 11,"
 check "maze, failed call: exit code" "${program_exit_code}" 1
 
 echo "maze: a done reply ends the program"
 run_program 'done'
-check "maze, done: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched programs.stdout programs.executed_lines,program_started 0,@line_started 8,@line_started 9,@line_started 11,move 11,"
+check "maze, done: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched programs.stdout programs.executed_lines programs.structured_errors,program_started 0,@line_started 8,@line_started 9,@line_started 11,move 11,"
 check "maze, done: exit code" "${program_exit_code}" 0
 
 echo "lines: a loop, a call to the student's own function, a data label and world calls"
@@ -105,6 +105,16 @@ check "long-loop: lines started" "$(grep -c '^@line_started' "${work_dir}/receiv
 check "long-loop: last event" "$(tail -n 1 "${work_dir}/received" | tr '\t' ' ')" "@lines_stopped 7"
 check "long-loop: exit code" "${program_exit_code}" 0
 
+echo "runtime-error: the error comes with the student's functions that were running"
+build_program program-tests/runtime-error
+run_program 'ok'
+diff "${work_dir}/received" program-tests/runtime-error/expected_calls.txt || exit_code=1
+check "runtime-error: exit code" "${program_exit_code}" 1
+grep -q "main.mips line 20: Runtime exception" "${work_dir}/error-output" || {
+    echo "runtime-error: the error output has no error for line 20"
+    exit_code=1
+}
+
 echo "does-not-assemble: the assembler's error and exit code come back from the build"
 build_program program-tests/does-not-assemble
 check "does-not-assemble: build exit code" "${build_exit_code}" 1
@@ -113,6 +123,11 @@ grep -q "main.mips line 5 column 9" "${work_dir}/build-output" || {
     cat "${work_dir}/build-output"
     exit_code=1
 }
+
+echo "does-not-assemble: the build sends the error as an event"
+INTEROP_CALLS="${work_dir}/build-events" bin/build-program.sh "${work_dir}/program" > /dev/null 2>&1
+check "does-not-assemble: events" "$(cat "${work_dir}/build-events")" "$(printf '%s\t' @launched programs.stdout programs.executed_lines programs.structured_errors | sed 's/\t$//')
+$(printf '%s\t' @error_raised syntax 5 '' '"hop" is not a recognized operator' file main.mips start_column 9 raw 'Error in main.mips line 5 column 9: "hop" is not a recognized operator' | sed 's/\t$//')"
 
 echo "not-built: a program that wasn't built doesn't run"
 rm "${work_dir}/program/lines.mips"

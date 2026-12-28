@@ -19,6 +19,7 @@ import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.io.PrintStream;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Observable;
 import java.util.Observer;
@@ -28,6 +29,7 @@ import java.util.Observer;
 //
 // Usage: java -cp Mars4_5.jar WorldsRun <calls pipe> main.mips other.mips ... pa <program arguments>
 // The first file is the student's. If the calls pipe is "-", no events are sent.
+// With --assemble first, it only assembles the files, and sends any errors.
 public class WorldsRun {
     // Each of these is told about every instruction MARS fetches, in this order.
     interface Step {
@@ -38,6 +40,7 @@ public class WorldsRun {
     static String studentFile;
     static MIPSprogram code;
     static ArrayList<MIPSprogram> programs;
+    static boolean assembleOnly = false;
 
     private static PrintStream events;
 
@@ -66,6 +69,10 @@ public class WorldsRun {
         Globals.getSettings().setBooleanSettingNonPersistent(Settings.DELAYED_BRANCHING_ENABLED, false);
         Globals.getSettings().setBooleanSettingNonPersistent(Settings.SELF_MODIFYING_CODE_ENABLED, false);
 
+        if (args[0].equals("--assemble")) {
+            assembleOnly = true;
+            args = Arrays.copyOfRange(args, 1, args.length);
+        }
         if (!args[0].equals("-")) {
             OutputStream pipe = new FileOutputStream(args[0], true);
             events = new PrintStream(new BufferedOutputStream(pipe, 1 << 16), false);
@@ -94,10 +101,12 @@ public class WorldsRun {
             programs = prepared;
             ErrorList warnings = code.assemble(programs, true, false);
             if (warnings != null && warnings.warningsOccurred()) messages.println(warnings.generateWarningReport());
+            if (assembleOnly) return 0;
             RegisterFile.initializeProgramCounter(true);
             new ProgramArgumentList(programArguments).storeProgramArguments();
 
             steps.add(new WorldsLines());
+            steps.add(new WorldsErrors());
             Globals.memory.addObserver(new FetchObserver(), Memory.textBaseAddress, Memory.textLimitAddress);
             WorldsLines.watchData();
 
@@ -105,7 +114,12 @@ public class WorldsRun {
             code.simulate(-1);
             WorldsLines.finish();
         } catch (ProcessingException e) {
-            if (ran) WorldsLines.finish();
+            if (ran) {
+                WorldsLines.finish();
+                WorldsErrors.ranIntoError(e);
+            } else {
+                WorldsErrors.didNotAssemble(e);
+            }
             Globals.exitCode = 1;
             messages.println(e.errors().generateErrorAndWarningReport());
             messages.println("Processing terminated due to errors.");
