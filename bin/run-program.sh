@@ -25,7 +25,7 @@ fi
 # the pipe until it closes also reads the program's calls.
 if [ -n "${INTEROP_CALLS:-}" ]; then
     exec 9> "${INTEROP_CALLS}"
-    printf '@launched\tprograms.stdout\n' >&9
+    printf '@launched\tprograms.stdout\tprograms.executed_lines\n' >&9
 fi
 
 cd "$1" || exit 1
@@ -41,9 +41,11 @@ for file in *.mips; do
     [ "${file}" != main.mips ] && files+=("${file}")
 done
 
+# WorldsRun runs the program as `java -jar Mars4_5.jar nc me sm ae1 se1` does, and
+# sends the events of the run down the calls pipe. Its source is in program-support/.
 messages=$(mktemp)
-java -XX:AOTCache=/opt/test-runner/mars.aot -Djava.util.prefs.userRoot=/tmp -jar /opt/test-runner/Mars4_5.jar \
-    nc me sm ae1 se1 "${files[@]}" pa "${INTEROP_CALLS}" "${INTEROP_REPLIES}" 2> "${messages}"
+java -XX:AOTCache=/opt/test-runner/mars.aot -Djava.util.prefs.userRoot=/tmp -cp /opt/test-runner/Mars4_5.jar \
+    WorldsRun "${INTEROP_CALLS:--}" "${files[@]}" pa "${INTEROP_CALLS}" "${INTEROP_REPLIES}" 2> "${messages}"
 exit_code=$?
 
 # MARS ends every run with an empty line among its messages, which is left out,

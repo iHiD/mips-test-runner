@@ -1,0 +1,270 @@
+.data
+
+calls:          .word   -1
+replies:        .word   -1
+
+call:           .space  4095            # The call that is being put together.
+call_limit:     .space  1               # Kept free for the new line that ends it.
+cursor:         .word   0               # Where the next byte of the call goes.
+
+reply:          .space  4096
+reply_limit:    .word   0
+
+digits:         .space  11
+digits_end:     .byte   0
+
+started:        .asciiz "program_started"
+true_text:      .asciiz "true"
+false_text:     .asciiz "false"
+no_pipes:       .asciiz "The program needs the paths of the two pipes as its arguments.\n"
+
+.text
+
+.globl main
+.globl exec_interop
+.globl interop_begin
+.globl interop_number
+.globl interop_string
+.globl interop_boolean
+.globl interop_to_number
+.globl interop_to_boolean
+
+# A solution with no jr $ra at its end runs on into the next file, and ends here.
+interop_text:
+        li      $v0, 10
+        syscall
+
+# MARS starts the program here, with the two pipes' paths as its arguments.
+# The student writes solution, as they write a function for a test file to call in an exercise.
+main:
+        blt     $a0, 2, interop_no_pipes
+        move    $s0, $a1
+
+        lw      $a0, 0($s0)
+        li      $a1, 1
+        li      $a2, 0
+        li      $v0, 13
+        syscall
+        bltz    $v0, interop_no_pipes
+        sw      $v0, calls
+
+        lw      $a0, 4($s0)
+        li      $a1, 0
+        li      $a2, 0
+        li      $v0, 13
+        syscall
+        bltz    $v0, interop_no_pipes
+        sw      $v0, replies
+
+        la      $a0, started
+        li      $a1, 0
+        jal     interop_begin
+        jal     exec_interop
+
+        jal     solution
+
+        li      $v0, 10
+        syscall
+
+interop_no_pipes:
+        la      $a0, no_pipes
+        li      $v0, 4
+        syscall
+        b       interop_failed
+
+# Starts a call.
+# $a0: the function's name
+# $a1: the return address the student's code gave the library function, or 0
+# The build writes lines.mips, which has the line of every instruction in the program.
+# A call from outside the student's file has line 0.
+interop_begin:
+        addiu   $sp, $sp, -8
+        sw      $ra, 0($sp)
+        sw      $a1, 4($sp)
+
+        la      $t1, call
+        sw      $t1, cursor
+        move    $t3, $a0
+        jal     interop_append
+
+        lw      $a1, 4($sp)
+        li      $a0, 0
+        addiu   $t0, $a1, -4            # The jal is the instruction before the return address.
+        li      $t1, 0x00400000
+        bltu    $t0, $t1, interop_begin_line
+        la      $t2, interop_text       # The student's file comes first, and ends where
+        bgeu    $t0, $t2, interop_begin_line    # this file or the library starts.
+        la      $t2, interop_library
+        bgeu    $t0, $t2, interop_begin_line
+        subu    $t0, $t0, $t1
+        srl     $t2, $t0, 2
+        la      $t1, text_lines
+        lw      $t4, 0($t1)
+        bgeu    $t2, $t4, interop_begin_line
+        addu    $t1, $t1, $t0
+        lw      $a0, 4($t1)
+
+interop_begin_line:
+        lw      $ra, 0($sp)
+        addiu   $sp, $sp, 8
+        b       interop_number
+
+# Each of these adds one argument to the call. $a0 holds the argument.
+interop_number:
+        addiu   $sp, $sp, -4
+        sw      $ra, 0($sp)
+        jal     interop_append_tab
+
+        la      $t1, digits_end
+        move    $t4, $a0
+        bgez    $a0, interop_number_digit
+        negu    $t4, $a0
+interop_number_digit:
+        li      $t2, 10
+        divu    $t4, $t2
+        mfhi    $t0
+        mflo    $t4
+        addiu   $t0, $t0, '0'
+        addiu   $t1, $t1, -1
+        sb      $t0, 0($t1)
+        bnez    $t4, interop_number_digit
+        bgez    $a0, interop_number_append
+        li      $t0, '-'
+        addiu   $t1, $t1, -1
+        sb      $t0, 0($t1)
+interop_number_append:
+        move    $t3, $t1
+        jal     interop_append
+
+        lw      $ra, 0($sp)
+        addiu   $sp, $sp, 4
+        jr      $ra
+
+interop_string:
+        addiu   $sp, $sp, -4
+        sw      $ra, 0($sp)
+        jal     interop_append_tab
+        move    $t3, $a0
+        jal     interop_append
+        lw      $ra, 0($sp)
+        addiu   $sp, $sp, 4
+        jr      $ra
+
+interop_boolean:
+        addiu   $sp, $sp, -4
+        sw      $ra, 0($sp)
+        jal     interop_append_tab
+        la      $t3, true_text
+        bnez    $a0, interop_boolean_append
+        la      $t3, false_text
+interop_boolean_append:
+        jal     interop_append
+        lw      $ra, 0($sp)
+        addiu   $sp, $sp, 4
+        jr      $ra
+
+interop_append_tab:
+        lw      $t1, cursor
+        la      $t2, call_limit
+        bgeu    $t1, $t2, interop_append_tab_end
+        li      $t0, 9
+        sb      $t0, 0($t1)
+        addiu   $t1, $t1, 1
+        sw      $t1, cursor
+interop_append_tab_end:
+        jr      $ra
+
+# Adds the string at $t3 to the call.
+interop_append:
+        lw      $t1, cursor
+        la      $t2, call_limit
+interop_append_byte:
+        lbu     $t0, 0($t3)
+        beqz    $t0, interop_append_end
+        bgeu    $t1, $t2, interop_append_end
+        sb      $t0, 0($t1)
+        addiu   $t1, $t1, 1
+        addiu   $t3, $t3, 1
+        b       interop_append_byte
+interop_append_end:
+        sw      $t1, cursor
+        jr      $ra
+
+# Sends the call and returns the address of the reply's value in $v0.
+# The value is a string that ends with a zero byte, and it lasts until the next call.
+exec_interop:
+        lw      $t1, cursor
+        li      $t0, '\n'
+        sb      $t0, 0($t1)
+        lw      $a0, calls
+        la      $a1, call
+        subu    $a2, $t1, $a1
+        addiu   $a2, $a2, 1
+        li      $v0, 15
+        syscall
+        bltz    $v0, interop_failed
+
+        la      $t5, reply
+        la      $t6, reply_limit
+interop_read:
+        lw      $a0, replies
+        move    $a1, $t5
+        subu    $a2, $t6, $t5
+        blez    $a2, interop_failed
+        li      $v0, 14
+        syscall
+        blez    $v0, interop_failed
+        addu    $t5, $t5, $v0
+        lbu     $t0, -1($t5)
+        bne     $t0, '\n', interop_read
+        sb      $zero, -1($t5)
+
+        la      $t5, reply
+        lbu     $t0, 0($t5)
+        beq     $t0, 'd', interop_done
+        bne     $t0, 'o', interop_failed
+        lbu     $t0, 1($t5)
+        bne     $t0, 'k', interop_failed
+        lbu     $t0, 2($t5)
+        addiu   $v0, $t5, 2
+        beqz    $t0, interop_replied
+        addiu   $v0, $t5, 3
+interop_replied:
+        jr      $ra
+
+# Nothing in the student's code runs after either of these.
+interop_done:
+        li      $a0, 0
+        li      $v0, 17
+        syscall
+
+interop_failed:
+        li      $a0, 1
+        li      $v0, 17
+        syscall
+
+# Each of these turns the reply's value, whose address is in $v0, into a result in $v0.
+interop_to_number:
+        move    $t1, $v0
+        li      $v0, 0
+        lbu     $t2, 0($t1)
+        bne     $t2, '-', interop_to_number_digit
+        addiu   $t1, $t1, 1
+interop_to_number_digit:
+        lbu     $t0, 0($t1)
+        addiu   $t0, $t0, -48
+        bgeu    $t0, 10, interop_to_number_sign
+        mul     $v0, $v0, 10
+        addu    $v0, $v0, $t0
+        addiu   $t1, $t1, 1
+        b       interop_to_number_digit
+interop_to_number_sign:
+        bne     $t2, '-', interop_to_number_end
+        negu    $v0, $v0
+interop_to_number_end:
+        jr      $ra
+
+interop_to_boolean:
+        lbu     $t0, 0($v0)
+        seq     $v0, $t0, 't'
+        jr      $ra
