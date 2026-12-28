@@ -1,0 +1,44 @@
+@launched	programs.stdout	programs.executed_lines
+program_started	0
+@line_started	9
+@line_started	10
+@line_started	11
+@variable_changed	11	$s0	0
+@line_started	12
+@variable_changed	12	$s0	1
+@line_started	13
+@variable_changed	13	$a0	1
+@line_started	14
+@line_started	27
+@variable_changed	27	$v0	2
+@line_started	28
+@line_started	15
+@variable_changed	15	counter	2
+@line_started	16
+can_move	16
+@line_started	17
+@line_started	12
+@variable_changed	12	$s0	2
+@line_started	13
+@variable_changed	13	$a0	2
+@line_started	14
+@line_started	27
+@variable_changed	27	$v0	4
+@line_started	28
+@line_started	15
+@variable_changed	15	counter	4
+@line_started	16
+can_move	16
+@line_started	17
+@line_started	18
+@variable_changed	18	$t0	4195276
+@line_started	19
+move	19
+@line_started	20
+@variable_changed	20	$a0	268500996
+@line_started	21
+@variable_changed	21	$v0	4
+@line_started	22
+@line_started	23
+@line_started	24
+@line_started	25

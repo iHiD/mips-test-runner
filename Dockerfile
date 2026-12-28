@@ -10,13 +10,19 @@ WORKDIR /opt/test-runner
 
 ADD https://github.com/dpetersanderson/MARS/releases/download/v.4.5.1/Mars4_5.jar /tmp/Mars4_5.jar
 
+COPY program-support/ /tmp/program-support/
+
 # Repack the MARS jar without its "Class-Path: ." manifest entry. The JVM
 # refuses to create or use an AOT cache when a non-empty directory is on the
 # class path, and "." would put /opt/test-runner there.
+# The classes that run a student's program for Worlds go into the same jar, so
+# bin/run-program.sh has the same class path as the AOT cache.
 RUN mkdir /tmp/mars && \
     cd /tmp/mars && \
     jar --extract --file /tmp/Mars4_5.jar && \
     rm META-INF/MANIFEST.MF && \
+    javac -nowarn -Xlint:none -cp . -d . /tmp/program-support/*.java && \
+    rm -r /tmp/program-support && \
     jar --create --file /opt/test-runner/Mars4_5.jar --main-class Mars . && \
     rm -rf /tmp/mars /tmp/Mars4_5.jar
 
