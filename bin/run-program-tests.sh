@@ -77,17 +77,17 @@ echo "maze: comparing the calls to expected_calls.txt"
 run_program 'ok\ttrue'
 diff "${work_dir}/received" program-tests/maze/expected_calls.txt || exit_code=1
 check "maze: exit code" "${program_exit_code}" 0
-check "maze: output" "$(cat "${work_dir}/output")" "Finished"
+check "maze: output" "$(cat "${work_dir}/output")" ""
 check "maze: error output" "$(wc -c < "${work_dir}/error-output" | tr -d ' ')" 0
 
 echo "maze: a failed call stops the program"
 run_program 'error\tYou walked into a wall'
-check "maze, failed call: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched programs.stdout programs.executed_lines programs.structured_errors,program_started 0,@line_started 8,@line_started 9,@line_started 11,move 11,"
+check "maze, failed call: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched programs.stdout programs.executed_lines programs.structured_errors programs.stdout_per_line,program_started 0,@line_started 8,@line_started 9,@line_started 11,move 11,"
 check "maze, failed call: exit code" "${program_exit_code}" 1
 
 echo "maze: a done reply ends the program"
 run_program 'done'
-check "maze, done: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched programs.stdout programs.executed_lines programs.structured_errors,program_started 0,@line_started 8,@line_started 9,@line_started 11,move 11,"
+check "maze, done: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched programs.stdout programs.executed_lines programs.structured_errors programs.stdout_per_line,program_started 0,@line_started 8,@line_started 9,@line_started 11,move 11,"
 check "maze, done: exit code" "${program_exit_code}" 0
 
 echo "lines: a loop, a call to the student's own function, a data label and world calls"
@@ -96,13 +96,13 @@ check "lines: build exit code" "${build_exit_code}" 0
 run_program 'ok\ttrue'
 diff "${work_dir}/received" program-tests/lines/expected_calls.txt || exit_code=1
 check "lines: exit code" "${program_exit_code}" 0
-check "lines: output" "$(cat "${work_dir}/output")" "Hello"
+check "lines: output" "$(cat "${work_dir}/output")" ""
 
-echo "long-loop: the lines stop after 10,000, and the program carries on"
+echo "long-loop: the lines stop after 10,000, and the program carries on and prints"
 build_program program-tests/long-loop
 run_program 'ok'
 check "long-loop: lines started" "$(grep -c '^@line_started' "${work_dir}/received")" 10000
-check "long-loop: last event" "$(tail -n 1 "${work_dir}/received" | tr '\t' ' ')" "@lines_stopped 7"
+check "long-loop: last events" "$(tail -n 2 "${work_dir}/received" | tr '\n\t' ', ')" "@lines_stopped 7,@stdout_written 10 6000,"
 check "long-loop: exit code" "${program_exit_code}" 0
 
 echo "runtime-error: the error comes with the student's functions that were running"
@@ -126,7 +126,7 @@ grep -q "main.mips line 5 column 9" "${work_dir}/build-output" || {
 
 echo "does-not-assemble: the build sends the error as an event"
 INTEROP_CALLS="${work_dir}/build-events" bin/build-program.sh "${work_dir}/program" > /dev/null 2>&1
-check "does-not-assemble: events" "$(cat "${work_dir}/build-events")" "$(printf '%s\t' @launched programs.stdout programs.executed_lines programs.structured_errors | sed 's/\t$//')
+check "does-not-assemble: events" "$(cat "${work_dir}/build-events")" "$(printf '%s\t' @launched programs.stdout programs.executed_lines programs.structured_errors programs.stdout_per_line | sed 's/\t$//')
 $(printf '%s\t' @error_raised syntax 5 '' '"hop" is not a recognized operator' file main.mips start_column 9 raw 'Error in main.mips line 5 column 9: "hop" is not a recognized operator' | sed 's/\t$//')"
 
 echo "not-built: a program that wasn't built doesn't run"

@@ -20,7 +20,7 @@ if [ -z "$1" ]; then
 fi
 
 if [ -n "${INTEROP_CALLS:-}" ]; then
-    printf '@launched\tprograms.stdout\tprograms.executed_lines\tprograms.structured_errors\n' > "${INTEROP_CALLS}"
+    printf '@launched\tprograms.stdout\tprograms.executed_lines\tprograms.structured_errors\tprograms.stdout_per_line\n' > "${INTEROP_CALLS}"
 fi
 
 cd "$1" || exit 1

@@ -1,4 +1,4 @@
-@launched	programs.stdout	programs.executed_lines	programs.structured_errors
+@launched	programs.stdout	programs.executed_lines	programs.structured_errors	programs.stdout_per_line
 program_started	0
 @line_started	9
 @line_started	10
@@ -39,6 +39,7 @@ move	19
 @line_started	21
 @variable_changed	21	$v0	4
 @line_started	22
+@stdout_written	22	Hello\n
 @line_started	23
 @line_started	24
 @line_started	25

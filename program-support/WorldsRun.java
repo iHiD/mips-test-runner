@@ -52,6 +52,10 @@ public class WorldsRun {
         if (events != null) events.print(String.join("\t", fields) + "\n");
     }
 
+    static boolean sending() {
+        return events != null;
+    }
+
     // The interop layer writes each world call with a syscall, so events sent
     // before it are flushed first, and reach the caller in order.
     static void flushEvents() {
@@ -105,16 +109,20 @@ public class WorldsRun {
             RegisterFile.initializeProgramCounter(true);
             new ProgramArgumentList(programArguments).storeProgramArguments();
 
+            steps.add(new WorldsStdout());
             steps.add(new WorldsLines());
             steps.add(new WorldsErrors());
             Globals.memory.addObserver(new FetchObserver(), Memory.textBaseAddress, Memory.textLimitAddress);
             WorldsLines.watchData();
 
+            WorldsStdout.install();
             ran = true;
             code.simulate(-1);
+            WorldsStdout.send();
             WorldsLines.finish();
         } catch (ProcessingException e) {
             if (ran) {
+                WorldsStdout.send();
                 WorldsLines.finish();
                 WorldsErrors.ranIntoError(e);
             } else {
